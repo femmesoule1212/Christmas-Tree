@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>程式碼聖誕樹</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #070b1d;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #femmeTree2 {
+    position: fixed;
+    inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+    display: block;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    cursor: grab;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #femmeTree2:focus, #femmeTree2:focus-visible { outline: none; }
+  #femmeTree2:active { cursor: grabbing; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body>
+<h1 class="sr-only">程式碼聖誕樹 — Merry Christmas, 2026.12.25。拖曳可以旋轉聖誕樹，點一下會出現 CHEERS!</h1>
+<canvas id="femmeTree2" role="img" aria-label="一棵由程式碼符號組成的聖誕樹，拖曳可以旋轉。Merry Christmas, 2026.12.25">MERRY CHRISTMAS * 2026.12.25</canvas>
+<script>
+(function(){
+const cv=document.getElementById('femmeTree2'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1;
+let angle=0,vel=0.014,dragging=false,lastX=0,toast=0,lastFrame=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pts=[];
+for(let i=0;i<1850;i++){
+  const t=Math.pow(Math.random(),0.8),y=-2.35+t*3.9,r=0.12+t*1.85;
+  const a=Math.random()*Math.PI*2,rr=r*Math.sqrt(0.35+0.65*Math.random());
+  pts.push({x:Math.cos(a)*rr,y:y+rnd(-.05,.05),z:Math.sin(a)*rr,
+    ch:'*#%@+o'[Math.floor(Math.random()*6)],
+    col:Math.random()<.12?'#7ee2a8':(Math.random()<.5?'#2fbf71':'#1e9e57'),s:rnd(9,14),sx:0,sy:0,zz:0,pp:1});
+}
+for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,r=rnd(0,.24);
+  pts.push({x:Math.cos(a)*r,y:1.55+Math.random()*.75,z:Math.sin(a)*r,ch:'#',col:'#8a5a33',s:13,sx:0,sy:0,zz:0,pp:1});}
+const lightCols=['#ff5fa2','#ffd166','#7ee0ff','#c792ff','#ff8fa3'];
+for(let i=0;i<175;i++){const t=Math.random(),y=-2.3+t*3.85,r=0.16+t*1.9,a=Math.random()*Math.PI*2;
+  pts.push({x:Math.cos(a)*r,y:y,z:Math.sin(a)*r,ch:'●',col:lightCols[i%lightCols.length],s:rnd(8,12),tw:Math.random()*Math.PI*2,sx:0,sy:0,zz:0,pp:1});}
+const ribbon='MERRY CHRISTMAS * 2026.12.25 * ';
+for(let i=0;i<ribbon.length*3;i++){const t=i/(ribbon.length*3),a=t*Math.PI*7;
+  const y=-2.05+t*3.55,r=0.34+t*1.78;
+  pts.push({x:Math.cos(a)*r,y:y,z:Math.sin(a)*r,ch:ribbon[i%ribbon.length],col:'#ffe9f4',s:13,bold:true,sx:0,sy:0,zz:0,pp:1});}
+function gift(cx,cz,col){for(let i=0;i<70;i++){
+  pts.push({x:cx+rnd(-.34,.34),y:2.32-rnd(0,.5),z:cz+rnd(-.34,.34),ch:Math.random()<.2?'+':'#',col:col,s:12,sx:0,sy:0,zz:0,pp:1});}}
+gift(-1.55,.7,'#ff5fa2');gift(1.5,.85,'#7ee0ff');gift(.2,1.45,'#ffd166');
+for(let i=0;i<280;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*2.9;
+  pts.push({x:Math.cos(a)*r,y:2.38,z:Math.sin(a)*r,ch:'.',col:'#cfe6ff',s:11,sx:0,sy:0,zz:0,pp:1});}
+let snow=[];
+const bg=document.createElement('canvas');
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,1.5);
+  W=Math.round(window.innerWidth*dpr);
+  H=Math.round(window.innerHeight*dpr);
+  cv.width=W;cv.height=H;
+  bg.width=W;bg.height=H;
+  const b=bg.getContext('2d');
+  const g=b.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#070b1d');g.addColorStop(.7,'#101638');g.addColorStop(1,'#1b1040');
+  b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle='rgba(255,255,255,.55)';
+  const starPx=Math.max(2,Math.round(2*dpr));
+  for(let i=0;i<70;i++)b.fillRect((i*97)%W,(i*57)%(H*.75),starPx,starPx);
+  snow=Array.from({length:70},()=>({x:rnd(0,W),y:rnd(0,H),v:rnd(.4,1.2),s:rnd(1,2.2)}));
+}
+resize();
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',resize);
+const starGlow=document.createElement('canvas');starGlow.width=starGlow.height=110;
+(function(){const s=starGlow.getContext('2d');
+  const g=s.createRadialGradient(55,55,2,55,55,54);
+  g.addColorStop(0,'rgba(255,209,102,.38)');g.addColorStop(1,'rgba(255,209,102,0)');
+  s.fillStyle=g;s.fillRect(0,0,110,110);})();
+// Star built from monospace symbols sampled inside a five-pointed star polygon.
+const starPoly=[];
+for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?0.46:1;
+  starPoly.push([Math.cos(a)*r,Math.sin(a)*r]);}
+function inStar(x,y){let inside=false;
+  for(let i=0,j=9;i<10;j=i++){
+    const xi=starPoly[i][0],yi=starPoly[i][1],xj=starPoly[j][0],yj=starPoly[j][1];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;}
+  return inside;}
+const starCols=['#ffd166','#ffe9a8','#ffb703','#ffd166','#ffe9a8','#fff3c4'];
+const starSizes=[0.085,0.10,0.115,0.13];
+const starPts=[];
+function starPt(x,y,edge){
+  starPts.push({x:x,y:y,
+    ch:'*+*#%+*'[Math.floor(Math.random()*7)],
+    col:starCols[Math.floor(Math.random()*starCols.length)],
+    s:starSizes[Math.floor(Math.random()*(edge?2:4))],
+    tw:Math.random()*Math.PI*2});}
+while(starPts.length<110){
+  const x=rnd(-1,1),y=rnd(-1,1);
+  if(!inStar(x,y))continue;
+  if(Math.random()<Math.hypot(x,y)*0.45)continue; // denser toward the center
+  starPt(x,y,false);
+}
+for(let i=0;i<10;i++){ // trace the outline so the silhouette reads clearly
+  const a=starPoly[i],b=starPoly[(i+1)%10];
+  for(let j=0;j<6;j++){const t=j/6,k=j===0?0.97:0.93;
+    starPt((a[0]+(b[0]-a[0])*t)*k,(a[1]+(b[1]-a[1])*t)*k,true);}
+}
+starPts.sort((a,b)=>a.s-b.s);
+function frame(now){
+  requestAnimationFrame(frame);
+  if(now-lastFrame<32)return;
+  lastFrame=now;
+  ctx.drawImage(bg,0,0);
+  ctx.fillStyle='#fff';
+  for(const f of snow){f.y+=f.v*2*dpr;f.x+=Math.sin(now/700+f.y/40)*.4*dpr;
+    if(f.y>H){f.y=-4;f.x=rnd(0,W);}
+    ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(f.x,f.y,f.s*dpr,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(!dragging)angle+=vel;
+  const cos=Math.cos(angle),sin=Math.sin(angle),cx=W/2;
+  const scale=Math.min(W/5.9,H/6.2);
+  const cy=H*.01+Math.max(0,(H*.90-5.59*scale)/2)+3.21*scale;
+  const charScale=scale/88;
+  for(const p of pts){
+    const x=p.x*cos-p.z*sin;p.zz=p.x*sin+p.z*cos;
+    p.pp=5.2/(5.2+p.zz);
+    p.sx=cx+x*scale*p.pp;p.sy=cy+p.y*scale*p.pp;
+  }
+  pts.sort((a,b)=>b.zz-a.zz);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  let lastFont='';
+  for(const p of pts){
+    let a=0.35+0.65*p.pp;
+    if(p.tw!==undefined)a*=0.45+0.55*Math.abs(Math.sin(now/420+p.tw));
+    ctx.globalAlpha=a>1?1:a;ctx.fillStyle=p.col;
+    const f=(p.bold?'bold ':'')+Math.round(p.s*p.pp*charScale)+'px ui-monospace,Menlo,Consolas,monospace';
+    if(f!==lastFont){ctx.font=f;lastFont=f;}
+    ctx.fillText(p.ch,p.sx,p.sy);
+  }
+  const pulse=1+0.13*Math.sin(now/380);
+  const starCx=cx,starCy=cy-2.72*scale,starR=scale*0.42*pulse;
+  const glowSize=scale*1.55*pulse;
+  ctx.globalAlpha=.75;
+  ctx.drawImage(starGlow,starCx-glowSize/2,starCy-glowSize/2,glowSize,glowSize);
+  for(const p of starPts){
+    ctx.globalAlpha=0.55+0.45*Math.abs(Math.sin(now/420+p.tw));
+    ctx.fillStyle=p.col;
+    const f='bold '+Math.max(6,Math.round(p.s*scale))+'px ui-monospace,Menlo,Consolas,monospace';
+    if(f!==lastFont){ctx.font=f;lastFont=f;}
+    ctx.fillText(p.ch,starCx+p.x*starR,starCy+p.y*starR);
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#ffe9f4';
+  ctx.font='bold '+Math.max(18,scale*0.24)+'px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText(toast>now?'CHEERS!':'MERRY CHRISTMAS * 2026.12.25',cx,H-Math.max(34,H*0.045));
+}
+requestAnimationFrame(frame);
+cv.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!dragging)return;
+  const dx=e.clientX-lastX;lastX=e.clientX;angle+=dx*.014;vel=dx*.0014;});
+cv.addEventListener('pointerup',()=>{dragging=false;if(Math.abs(vel)<.005)vel=.014;});
+cv.addEventListener('pointercancel',()=>{dragging=false;if(Math.abs(vel)<.005)vel=.014;});
+cv.addEventListener('click',()=>{toast=performance.now()+2200;});
+})();
+</script>
+</body>
+</html>
